@@ -8,12 +8,15 @@ import SettingsView from './components/SettingsView';
 import ReadingView from './components/ReadingView';
 import BriefView from './components/BriefView';
 import { useBrief } from './hooks/useBrief';
+import LearnView from './components/LearnView';
+import { useLearn } from './hooks/useLearn';
 import { S } from './styles';
 
 export default function App() {
   const nb = useNotebook();
   const rd = useReading();
   const br = useBrief();
+  const ln = useLearn();
   const [view, setView]         = useState('list');
   const [selectedId, setSelectedId] = useState(null);
   const [addOpen, setAddOpen]   = useState(false);   // reading-tab add form
@@ -132,7 +135,20 @@ export default function App() {
 
   // The Brief tab reloads on every visit, so a phone that kept the app open
   // overnight still shows the new day's brief.
-  function nav(v, id = null) { setView(v); setSelectedId(id); if (v === 'brief') br.load(); }
+  // Learn does too, and also when the app comes back to the front: a quiz runs in
+  // another app, so its result is new at exactly that moment.
+  function nav(v, id = null) {
+    setView(v); setSelectedId(id);
+    if (v === 'brief') br.load();
+    if (v === 'learn') ln.load();
+  }
+
+  useEffect(() => {
+    if (view !== 'learn') return;
+    const onShow = () => { if (document.visibilityState === 'visible') ln.load(); };
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  }, [view, ln.load]);
 
   const selected = selectedId ? nb.entries.find(e => e.id === selectedId) : null;
 
@@ -159,7 +175,13 @@ export default function App() {
     view === 'edit'     ? 'EDIT'      :
     view === 'settings' ? 'SETTINGS'  :
     view === 'reading'  ? 'READING'   :
-    view === 'brief'    ? 'BRIEF'     : 'TO DO';
+    view === 'brief'    ? 'BRIEF'     :
+    view === 'learn'    ? 'LEARN'     : 'TO DO';
+
+  const viewError =
+    view === 'reading' ? rd.error :
+    view === 'brief'   ? br.error :
+    view === 'learn'   ? ln.error : nb.error;
 
   function headerCenter() {
     return <span style={titleText}>{viewTitle}</span>;
@@ -227,9 +249,9 @@ export default function App() {
       </header>
 
       {/* Error banner */}
-      {(view === 'reading' ? rd.error : view === 'brief' ? br.error : nb.error) && (
+      {viewError && (
         <div style={{ background: '#2a1515', color: S.danger, padding: '8px 16px', fontSize: 12, borderBottom: `1px solid ${S.danger}33` }}>
-          {view === 'reading' ? rd.error : view === 'brief' ? br.error : nb.error}
+          {viewError}
         </div>
       )}
 
@@ -247,13 +269,20 @@ export default function App() {
           </div>
         )}
 
-        {!['reading', 'brief'].includes(view) && nb.loading && !nb.entries.length && (
+        {view === 'learn' && ln.learn && <LearnView learn={ln.learn} />}
+        {view === 'learn' && !ln.learn && !ln.error && (
+          <div style={{ textAlign: 'center', padding: 48, color: S.muted, fontSize: 12, lineHeight: 2 }}>
+            {ln.loading ? 'LOADING···' : 'Add a GitHub PAT in Settings, then reload.'}
+          </div>
+        )}
+
+        {!['reading', 'brief', 'learn'].includes(view) && nb.loading && !nb.entries.length && (
           <div style={{ textAlign: 'center', padding: 48, color: S.muted, fontSize: 12, letterSpacing: 2 }}>
             LOADING···
           </div>
         )}
 
-        {!['reading', 'brief'].includes(view) && !nb.loading && !nb.entries.length && !nb.error && (
+        {!['reading', 'brief', 'learn'].includes(view) && !nb.loading && !nb.entries.length && !nb.error && (
           <div style={{ textAlign: 'center', padding: 48, color: S.muted, fontSize: 12, lineHeight: 2 }}>
             <div>No entries.</div>
             <div>Add a GitHub PAT in Settings, then reload.</div>
@@ -303,6 +332,7 @@ export default function App() {
         <button onClick={() => nav('list')}     aria-label="To do"    title="To do"    style={navBtn(['list','detail','edit','add'].includes(view))}><CheckboxIcon /></button>
         <button onClick={() => nav('brief')}    aria-label="Brief"    title="Brief"    style={navBtn(view === 'brief')}><SunIcon /></button>
         <button onClick={() => nav('reading')}  aria-label="Reading"  title="Reading"  style={navBtn(view === 'reading')}><GlassesIcon /></button>
+        <button onClick={() => nav('learn')}    aria-label="Learn"    title="Learn"    style={navBtn(view === 'learn')}><CapIcon /></button>
         <button onClick={() => nav('settings')} aria-label="Settings" title="Settings" style={navBtn(view === 'settings')}><GearIcon /></button>
       </nav>
     </div>
@@ -401,6 +431,15 @@ const SunIcon = () => (
     <path d="M7 16a5 5 0 0 1 10 0" />
     <path d="M3 19.5h18" />
     <path d="M12 5.5v2.5M5.6 8.6l1.8 1.8M18.4 8.6l-1.8 1.8" />
+  </svg>
+);
+
+// A graduation cap: the board, the band under it, and the tassel.
+const CapIcon = () => (
+  <svg {...iconProps}>
+    <path d="M12 5L2.5 9.5 12 14l9.5-4.5z" />
+    <path d="M6.5 11.6v4.2c0 1.4 2.5 2.7 5.5 2.7s5.5-1.3 5.5-2.7v-4.2" />
+    <path d="M21.5 9.5v5.5" />
   </svg>
 );
 

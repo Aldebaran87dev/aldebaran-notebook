@@ -36,6 +36,15 @@ export const BRIEF_DEFAULTS = {
   path:  "brief.json",
 };
 
+// ── Learn ─────────────────────────────────────────────────────────────────────
+// Same private repo, separate branch. A quiz session writes it; the app only reads.
+export const LEARN_DEFAULTS = {
+  owner:  "Aldebaran87dev",
+  repo:   "aldebaran-docs",
+  path:   "learn.json",
+  branch: "learn",
+};
+
 export const SHELVES      = ["nonfiction", "fiction"];
 export const BLOCK_LABELS = { 1: "Quick Wins", 2: "Medium Depth", 3: "Heavy" };
 export const BLOCK_CLR    = { 1: "#6dde9e", 2: "#e8c547", 3: "#ff6b6b" };
