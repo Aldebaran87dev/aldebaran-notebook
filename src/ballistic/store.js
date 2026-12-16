@@ -22,7 +22,15 @@ export async function ghGet(cfg, path) {
   if (res.status === 404) return { data: null, sha: null };
   if (!res.ok) throw fail("GET", res.status);
   const json = await res.json();
-  return { data: decodeContent(json.content), sha: json.sha };
+  let content = json.content;
+  if (json.encoding === "none" || (!content && json.size > 0)) {
+    // Past 1 MB the contents API sends no content; the blob API has it.
+    const blob = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/git/blobs/${json.sha}`,
+                             { headers: headers(cfg), cache: "no-store" });
+    if (!blob.ok) throw fail("GET", blob.status);
+    content = (await blob.json()).content;
+  }
+  return { data: decodeContent(content), sha: json.sha };
 }
 
 export async function ghPut(cfg, path, data, sha, message) {

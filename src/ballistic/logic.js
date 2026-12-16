@@ -11,11 +11,17 @@ export function countWords(text) {
 }
 
 export function wpm(words, ms) {
-  return Math.round(words / (ms / 60000));
+  return ms > 0 ? Math.round(words / (ms / 60000)) : 0;
+}
+
+// A page read under 15 seconds is an abort (Ted 2026-12-16): it is not logged or scored,
+// and the passage comes back next time.
+export function isAbort(ms) {
+  return ms < 15000;
 }
 
 export function effectiveWpm(w, correct, total) {
-  return Math.round(w * correct / total);
+  return total > 0 ? Math.round(w * correct / total) : 0;
 }
 
 // A page read this slow or this fast was interrupted or skimmed: it is logged but not scored.
@@ -29,6 +35,7 @@ export function startTarget(results) {
 }
 
 export function nextTarget(target, correct, total) {
+  if (!(total > 0)) return target;
   const ratio = correct / total;
   const factor = ratio >= 0.8 ? 1.05 : ratio >= 0.6 ? 1 : 0.95;
   return clamp(round5(target * factor));
@@ -54,9 +61,12 @@ export function trend(results, n = 14) {
   return days.map(d => dayScore(results, d)).slice(-n);
 }
 
-export function nextPassage(pool, results, currentBookId) {
+// `books`, when given, drops passages of books marked done before the next morning run does.
+export function nextPassage(pool, results, currentBookId, books) {
   const read = new Set(results.map(r => r.passageId));
-  const unread = (pool?.passages || []).filter(p => !read.has(p.id));
+  const done = new Set((books || []).filter(b => b.done).map(b => b.id));
+  const unread = (pool?.passages || []).filter(p => !read.has(p.id) && !done.has(p.bookId)
+    && countWords(p.text) > 0 && p.questions?.length > 0);
   const cur = unread.find(p => p.bookId === currentBookId);
   if (cur) return { passage: cur, fromCurrent: true };
   return unread.length ? { passage: unread[0], fromCurrent: false } : null;
@@ -89,4 +99,31 @@ export function delayFor(word, baseMs) {
   else if (/,["')\]]?$/.test(word)) m = 1.5;
   if (word.length > 9) m += 0.3;
   return baseMs * m;
+}
+
+// The book the drill is on: the log's pick while that book is not done, else the default.
+// Same rule as the generator's pick_current, so the app and the pool agree.
+export function currentBookOf(log, books) {
+  const id = log?.currentBookId ?? null;
+  if (!books.length) return id;   // reading list not loaded yet: keep the saved pick
+  return books.some(b => b.id === id && !b.done) ? id : defaultBookId(books);
+}
+
+// Append a finished passage's result and move the RSVP target. A passage already in the
+// log is left alone, so a retried or replayed save never counts one passage twice.
+export function applyResult(log, record, runTarget) {
+  if (log.results.some(r => r.passageId === record.passageId)) return log;
+  const results = [...log.results, record];
+  let rsvpTarget = log.rsvpTarget;
+  if (record.mode === "rsvp") rsvpTarget = nextTarget(runTarget, record.correct, record.total);
+  else if (rsvpTarget == null) rsvpTarget = startTarget(results);
+  return { ...log, results, rsvpTarget };
+}
+
+// A queued log change as plain data, so the queue can be kept in localStorage across a
+// reload. kind "result" appends a finished passage; kind "book" sets the current book.
+export function applyOp(log, op) {
+  if (op.kind === "result") return applyResult(log, op.record, op.runTarget);
+  if (op.kind === "book") return { ...log, currentBookId: op.id };
+  return log;
 }

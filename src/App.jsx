@@ -10,6 +10,9 @@ import BriefView from './components/BriefView';
 import { useBrief } from './hooks/useBrief';
 import LearnView from './components/LearnView';
 import { useLearn } from './hooks/useLearn';
+import BallisticView from './components/BallisticView';
+import { useBallistic } from './hooks/useBallistic';
+import { todayStep, localDay } from './ballistic/logic';
 import { S } from './styles';
 
 export default function App() {
@@ -17,6 +20,7 @@ export default function App() {
   const rd = useReading();
   const br = useBrief();
   const ln = useLearn();
+  const bl = useBallistic();
   const [view, setView]         = useState('list');
   const [selectedId, setSelectedId] = useState(null);
   const [addOpen, setAddOpen]   = useState(false);   // reading-tab add form
@@ -141,7 +145,15 @@ export default function App() {
     setView(v); setSelectedId(id);
     if (v === 'brief') br.load();
     if (v === 'learn') ln.load();
+    if (v === 'ballistic') bl.load();
   }
+
+  useEffect(() => {
+    if (view !== 'ballistic') return;
+    const onShow = () => { if (document.visibilityState === 'visible') bl.load(); };
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  }, [view, bl.load]);
 
   useEffect(() => {
     if (view !== 'learn') return;
@@ -164,6 +176,7 @@ export default function App() {
     if (view === 'list')    return <span style={countText}>{nb.entries.length} entries</span>;
     if (view === 'reading') return <span style={countText}>{rd.books.length} books</span>;
     if (view === 'brief' && br.brief) return <span style={countText}>{br.brief.date}</span>;
+    if (view === 'ballistic' && bl.log) return <span style={countText}>{todayStep(bl.log.results, localDay(new Date()))}/3</span>;
     return null;
   }
 
@@ -176,12 +189,14 @@ export default function App() {
     view === 'settings' ? 'SETTINGS'  :
     view === 'reading'  ? 'READING'   :
     view === 'brief'    ? 'BRIEF'     :
-    view === 'learn'    ? 'LEARN'     : 'TO DO';
+    view === 'learn'    ? 'LEARN'     :
+    view === 'ballistic' ? 'BALLISTIC' : 'TO DO';
 
   const viewError =
     view === 'reading' ? rd.error :
     view === 'brief'   ? br.error :
-    view === 'learn'   ? ln.error : nb.error;
+    view === 'learn'   ? ln.error :
+    view === 'ballistic' ? bl.error : nb.error;
 
   function headerCenter() {
     return <span style={titleText}>{viewTitle}</span>;
@@ -270,19 +285,20 @@ export default function App() {
         )}
 
         {view === 'learn' && ln.learn && <LearnView learn={ln.learn} />}
+        {view === 'ballistic' && <BallisticView bl={bl} books={rd.books} />}
         {view === 'learn' && !ln.learn && !ln.error && (
           <div style={{ textAlign: 'center', padding: 48, color: S.muted, fontSize: 12, lineHeight: 2 }}>
             {ln.loading ? 'LOADING···' : 'Add a GitHub PAT in Settings, then reload.'}
           </div>
         )}
 
-        {!['reading', 'brief', 'learn'].includes(view) && nb.loading && !nb.entries.length && (
+        {!['reading', 'brief', 'learn', 'ballistic'].includes(view) && nb.loading && !nb.entries.length && (
           <div style={{ textAlign: 'center', padding: 48, color: S.muted, fontSize: 12, letterSpacing: 2 }}>
             LOADING···
           </div>
         )}
 
-        {!['reading', 'brief', 'learn'].includes(view) && !nb.loading && !nb.entries.length && !nb.error && (
+        {!['reading', 'brief', 'learn', 'ballistic'].includes(view) && !nb.loading && !nb.entries.length && !nb.error && (
           <div style={{ textAlign: 'center', padding: 48, color: S.muted, fontSize: 12, lineHeight: 2 }}>
             <div>No entries.</div>
             <div>Add a GitHub PAT in Settings, then reload.</div>
@@ -333,6 +349,7 @@ export default function App() {
         <button onClick={() => nav('brief')}    aria-label="Brief"    title="Brief"    style={navBtn(view === 'brief')}><SunIcon /></button>
         <button onClick={() => nav('reading')}  aria-label="Reading"  title="Reading"  style={navBtn(view === 'reading')}><GlassesIcon /></button>
         <button onClick={() => nav('learn')}    aria-label="Learn"    title="Learn"    style={navBtn(view === 'learn')}><CapIcon /></button>
+        <button onClick={() => nav('ballistic')} aria-label="Ballistic" title="Ballistic" style={navBtn(view === 'ballistic')}><StopwatchIcon /></button>
         <button onClick={() => nav('settings')} aria-label="Settings" title="Settings" style={navBtn(view === 'settings')}><GearIcon /></button>
       </nav>
     </div>
@@ -440,6 +457,17 @@ const CapIcon = () => (
     <path d="M12 5L2.5 9.5 12 14l9.5-4.5z" />
     <path d="M6.5 11.6v4.2c0 1.4 2.5 2.7 5.5 2.7s5.5-1.3 5.5-2.7v-4.2" />
     <path d="M21.5 9.5v5.5" />
+  </svg>
+);
+
+// A dial, a crown on top, and one hand: the Ballistic tab times reading.
+const StopwatchIcon = () => (
+  <svg {...iconProps}>
+    <circle cx="12" cy="13.5" r="7.5" />
+    <path d="M10 2.5h4" />
+    <path d="M12 2.5V6" />
+    <path d="M12 13.5l3-3" />
+    <path d="M18.5 6.5l1.5-1.5" />
   </svg>
 );
 
