@@ -45,6 +45,15 @@ export const LEARN_DEFAULTS = {
   branch: "learn",
 };
 
+// Same private repo. The Mac generator writes the pool; the Ballistic tab writes the log.
+// Dev builds write a separate log, so a localhost test never touches the real one.
+export const BALLISTIC_DEFAULTS = {
+  owner:    "Aldebaran87dev",
+  repo:     "aldebaran-docs",
+  poolPath: "ballistic-pool.json",
+  logPath:  import.meta.env.DEV ? "ballistic-log-dev.json" : "ballistic-log.json",
+};
+
 export const SHELVES      = ["nonfiction", "fiction"];
 export const BLOCK_LABELS = { 1: "Quick Wins", 2: "Medium Depth", 3: "Heavy" };
 export const BLOCK_CLR    = { 1: "#6dde9e", 2: "#e8c547", 3: "#ff6b6b" };
