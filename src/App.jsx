@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNotebook } from './hooks/useNotebook';
 import { useReading } from './hooks/useReading';
 import ListView from './components/ListView';
@@ -26,6 +26,23 @@ export default function App() {
   const [addOpen, setAddOpen]   = useState(false);   // reading-tab add form
 
   useEffect(() => { nb.load(); rd.load(); br.load(); }, []);
+
+  // True while an open form (add, edit, add a book) holds text that is not in the
+  // list yet. Every way out of a form asks first, because leaving unmounts it.
+  const draft = useRef(false);
+  const setDraft = dirty => { draft.current = dirty; };
+  function leaveForm() {
+    if (draft.current && !confirm('Discard what you typed?')) return false;
+    draft.current = false;
+    return true;
+  }
+
+  // Closing or reloading the page also loses list changes not yet saved to GitHub.
+  useEffect(() => {
+    const onLeave = e => { if (draft.current || nb.dirty || rd.dirty) e.preventDefault(); };
+    window.addEventListener('beforeunload', onLeave);
+    return () => window.removeEventListener('beforeunload', onLeave);
+  }, [nb.dirty, rd.dirty]);
 
   // Measure the window and keep measuring. 100dvh alone lands at 812 on first
   // paint in this fullscreen web app and never catches up to the real 874, which
@@ -142,6 +159,7 @@ export default function App() {
   // Learn does too, and also when the app comes back to the front: a quiz runs in
   // another app, so its result is new at exactly that moment.
   function nav(v, id = null) {
+    if (!leaveForm()) return;
     setView(v); setSelectedId(id);
     if (v === 'brief') br.load();
     if (v === 'learn') ln.load();
@@ -171,7 +189,7 @@ export default function App() {
     if (inEntry) {
       const backV  = view === 'edit' ? 'detail' : 'list';
       const backId = view === 'edit' ? selectedId : null;
-      return <button onClick={() => nav(backV, backId)} style={backBtn}>←</button>;
+      return <button onClick={() => nav(backV, backId)} aria-label="Back" style={backBtn}>←</button>;
     }
     if (view === 'list')    return <span style={countText}>{nb.entries.length} entries</span>;
     if (view === 'reading') return <span style={countText}>{rd.books.length} books</span>;
@@ -210,7 +228,7 @@ export default function App() {
       const onSave  = reading
         ? () => rd.save(rd.books, rd.schedule, rd.sha)
         : () => nb.save(nb.entries, nb.sha);
-      const onPlus  = reading ? () => setAddOpen(v => !v) : () => nav('add');
+      const onPlus  = reading ? () => { if (leaveForm()) setAddOpen(v => !v); } : () => nav('add');
       return (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {dirty && (
@@ -321,7 +339,7 @@ export default function App() {
         {/* addOpen is in the condition on purpose: the + must still open the form
             when the list is empty, or it is a control that does nothing. */}
         {view === 'reading' && (rd.books.length > 0 || addOpen) && (
-          <ReadingView rd={rd} addOpen={addOpen} onCloseAdd={() => setAddOpen(false)} />
+          <ReadingView rd={rd} addOpen={addOpen} onDraft={setDraft} onCloseAdd={() => { if (leaveForm()) setAddOpen(false); }} />
         )}
 
         {view === 'list' && nb.entries.length > 0 && (
@@ -333,7 +351,9 @@ export default function App() {
         {(view === 'edit' || view === 'add') && (
           <EditView
             entry={view === 'edit' ? selected : null}
+            onDraft={setDraft}
             onSave={entry => {
+              setDraft(false);
               if (view === 'add') { nb.addEntry(entry); nav('list'); }
               else { nb.updateEntry(entry); nav('detail', entry.id); }
             }}

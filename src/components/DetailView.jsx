@@ -1,4 +1,4 @@
-import { CAT_CLR, ST_CLR, PRI_CLR, TYP_CLR, TIM_CLR } from '../constants';
+import { ST_CLR, TYP_CLR } from '../constants';
 import { S } from '../styles';
 
 export default function DetailView({ entry, onEdit }) {
@@ -6,11 +6,8 @@ export default function DetailView({ entry, onEdit }) {
     <div style={{ padding: '20px 16px' }}>
       {/* Chips */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
-        <Chip c={CAT_CLR[entry.category]}>{entry.category}</Chip>
         <Chip c={ST_CLR[entry.status]}>{entry.status}</Chip>
-        <Chip c={PRI_CLR[entry.priority]}>{entry.priority}</Chip>
         <Chip c={TYP_CLR[entry.type]}>{entry.type}</Chip>
-        <Chip c={TIM_CLR[entry.time]}>{entry.time}</Chip>
       </div>
 
       {/* Title */}
@@ -37,10 +34,10 @@ export default function DetailView({ entry, onEdit }) {
       )}
 
       {/* Meta */}
-      <div style={{ fontSize: 11, color: '#555', marginBottom: 28, lineHeight: 1.8 }}>
+      <div style={{ fontSize: 11, color: S.muted, marginBottom: 28, lineHeight: 1.8 }}>
         <div>created  {fmt(entry.createdAt)}</div>
         <div>updated  {fmt(entry.updatedAt)}</div>
-        <div style={{ fontSize: 10, marginTop: 4, color: '#3a3a3a' }}>id: {entry.id}</div>
+        <div style={{ fontSize: 10, marginTop: 4 }}>id: {entry.id}</div>
       </div>
 
       {/* Edit */}
@@ -72,5 +69,5 @@ const editBtn = {
   width: '100%', padding: 12, background: S.surface2,
   border: `1px solid ${S.border}`, color: S.accent,
   fontFamily: S.font, fontSize: 12, letterSpacing: 2,
-  cursor: 'pointer', borderRadius: 6,
+  cursor: 'pointer', borderRadius: 6, minHeight: 44,
 };

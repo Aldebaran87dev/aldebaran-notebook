@@ -4,7 +4,7 @@ export const S = {
   surface2: '#2e2e2e',
   border:   '#3a3a3a',
   text:     '#e8e8e8',
-  muted:    '#888',
+  muted:    '#9a9a9a',   // 4.8:1 on surface2, the lightest background it sits on
   accent:   '#5bb8f5',
   danger:   '#ff6b6b',
   success:  '#6dde9e',

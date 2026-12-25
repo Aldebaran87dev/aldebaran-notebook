@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { BLOCK_LABELS, BLOCK_CLR, BADGE_CLR } from '../constants';
 import { S, ENTRY } from '../styles';
 
@@ -49,7 +49,8 @@ function Badge({ kind }) {
 function BookRow({ book, onToggle, index }) {
   const done = !!book.done;
   return (
-    <div
+    <button
+      aria-pressed={done}
       onClick={() => {
         // A tap lands anywhere on the row, and either direction moves the book
         // to the other tab -- easy to do by accident while scrolling a long
@@ -65,6 +66,7 @@ function BookRow({ book, onToggle, index }) {
       }}
       style={{
         display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 0',
+        width: '100%', textAlign: 'left', background: 'none', border: 'none', fontFamily: S.font,
         borderBottom: `1px solid ${S.border}`, cursor: 'pointer',
       }}
     >
@@ -99,22 +101,24 @@ function BookRow({ book, onToggle, index }) {
           </div>
         )}
       </div>
-    </div>
+    </button>
   );
 }
 
-function AddBookForm({ rd, onDone }) {
+function AddBookForm({ rd, onDone, onDraft }) {
   const [f, setF] = useState({ title: '', author: '', pages: '', shelf: 'nonfiction', block: 1, cluster: '', owned: false, next: false });
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
   const canSave = f.title.trim().length > 0;
+  const typed = !!(f.title || f.author || f.pages || f.cluster);
+  useEffect(() => { onDraft(typed); return () => onDraft(false); }, [typed]);
 
   return (
     <div style={{ margin: '14px 16px 0', padding: 14, background: S.surface2, border: `1px solid ${S.border}`, borderRadius: 6 }}>
-      <div style={{ fontSize: 10, letterSpacing: 1.5, color: '#666', marginBottom: 10 }}>ADD A BOOK</div>
+      <div style={{ fontSize: 10, letterSpacing: 1.5, color: S.muted, marginBottom: 10 }}>ADD A BOOK</div>
 
-      <input value={f.title} onChange={e => set('title', e.target.value)} placeholder="Title (required)" style={inp} />
-      <input value={f.author} onChange={e => set('author', e.target.value)} placeholder="Author" style={{ ...inp, marginTop: 8 }} />
-      <input value={f.pages} onChange={e => set('pages', e.target.value.replace(/\D/g, ''))} inputMode="numeric" placeholder="Pages" style={{ ...inp, marginTop: 8 }} />
+      <input value={f.title} onChange={e => set('title', e.target.value)} aria-label="Title (required)" placeholder="Title (required)" style={inp} />
+      <input value={f.author} onChange={e => set('author', e.target.value)} aria-label="Author" placeholder="Author" style={{ ...inp, marginTop: 8 }} />
+      <input value={f.pages} onChange={e => set('pages', e.target.value.replace(/\D/g, ''))} inputMode="numeric" aria-label="Pages" placeholder="Pages" style={{ ...inp, marginTop: 8 }} />
 
       <Row label="SHELF">
         {['nonfiction', 'fiction'].map(v => <Chip key={v} on={f.shelf === v} onClick={() => set('shelf', v)}>{v}</Chip>)}
@@ -125,7 +129,7 @@ function AddBookForm({ rd, onDone }) {
           <Row label="BLOCK">
             {[1, 2, 3].map(v => <Chip key={v} on={Number(f.block) === v} onClick={() => set('block', v)}>{v} · {BLOCK_LABELS[v]}</Chip>)}
           </Row>
-          <input value={f.cluster} onChange={e => set('cluster', e.target.value)} placeholder="Cluster (optional)" style={{ ...inp, marginTop: 10 }} />
+          <input value={f.cluster} onChange={e => set('cluster', e.target.value)} aria-label="Cluster (optional)" placeholder="Cluster (optional)" style={{ ...inp, marginTop: 10 }} />
         </>
       )}
 
@@ -137,7 +141,7 @@ function AddBookForm({ rd, onDone }) {
       <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
         <button onClick={onDone} style={{ ...btn, flex: 1, color: S.muted, borderColor: S.border }}>CANCEL</button>
         <button
-          onClick={() => { if (canSave) { rd.addBook(f); onDone(); } }}
+          onClick={() => { if (canSave) { rd.addBook(f); onDraft(false); onDone(); } }}
           disabled={!canSave}
           style={{ ...btn, flex: 2, color: canSave ? S.accent : S.muted, borderColor: canSave ? S.accent : S.border, opacity: canSave ? 1 : 0.5 }}
         >ADD</button>
@@ -151,8 +155,8 @@ function AddBookForm({ rd, onDone }) {
 
 function Row({ label, children }) {
   return (
-    <div style={{ marginTop: 12 }}>
-      <div style={{ fontSize: 9, letterSpacing: 1.5, color: '#666', marginBottom: 6 }}>{label}</div>
+    <div role="group" aria-label={label} style={{ marginTop: 12 }}>
+      <div style={{ fontSize: 9, letterSpacing: 1.5, color: S.muted, marginBottom: 6 }}>{label}</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{children}</div>
     </div>
   );
@@ -160,10 +164,10 @@ function Row({ label, children }) {
 
 function Chip({ on, onClick, children }) {
   return (
-    <button onClick={onClick} style={{
+    <button onClick={onClick} aria-pressed={on} style={{
       background: on ? S.accent + '1a' : 'none', border: `1px solid ${on ? S.accent : S.border}`,
       color: on ? S.accent : S.muted, fontFamily: S.font, fontSize: 11,
-      padding: '8px 12px', borderRadius: 4, cursor: 'pointer', minHeight: 36,
+      padding: '8px 12px', borderRadius: 4, cursor: 'pointer', minHeight: 44,
     }}>{children}</button>
   );
 }
@@ -171,7 +175,7 @@ function Chip({ on, onClick, children }) {
 const inp = {
   width: '100%', boxSizing: 'border-box', padding: '10px 12px',
   background: S.bg, border: `1px solid ${S.border}`, borderRadius: 6,
-  color: S.text, fontFamily: S.font, fontSize: 16, outline: 'none',
+  color: S.text, fontFamily: S.font, fontSize: 16, minHeight: 44,
 };
 
 const btn = {
@@ -180,7 +184,7 @@ const btn = {
   borderRadius: 6, cursor: 'pointer', minHeight: 44,
 };
 
-export default function ReadingView({ rd, addOpen, onCloseAdd }) {
+export default function ReadingView({ rd, addOpen, onCloseAdd, onDraft }) {
   const [tab, setTab]     = useState('nonfiction');
   const [query, setQuery] = useState('');
 
@@ -205,7 +209,7 @@ export default function ReadingView({ rd, addOpen, onCloseAdd }) {
 
   return (
     <div>
-      {addOpen && <AddBookForm rd={rd} onDone={onCloseAdd} />}
+      {addOpen && <AddBookForm rd={rd} onDone={onCloseAdd} onDraft={onDraft} />}
 
       {/* Everything down to the search box is frozen while the books scroll
           under it. `main` in App.jsx is the scroll container, so sticky
@@ -231,7 +235,7 @@ export default function ReadingView({ rd, addOpen, onCloseAdd }) {
         {/* Tabs. The active one is marked by its colour alone -- no underline
             and no progress bar beneath the row. The shelf counts still carry
             the progress number that the bar used to draw. */}
-        <div style={{ display: 'flex', padding: '14px 16px 0' }}>
+        <div style={{ display: 'flex', padding: '4px 16px 0' }}>
           {['nonfiction', 'fiction', 'done'].map(name => {
             const books = name === 'done' ? doneBooks : onShelf(name);
             const label = name === 'done'
@@ -241,6 +245,7 @@ export default function ReadingView({ rd, addOpen, onCloseAdd }) {
               <button
                 key={name}
                 onClick={() => setTab(name)}
+                aria-pressed={tab === name}
                 style={{
                   background: 'none', border: 'none', cursor: 'pointer',
                   fontFamily: S.font, fontSize: 11, letterSpacing: 1,
@@ -248,7 +253,7 @@ export default function ReadingView({ rd, addOpen, onCloseAdd }) {
                   // wrapped label broke each tab across two lines. nowrap keeps
                   // a tab whole; the tighter spacing is what buys the room.
                   whiteSpace: 'nowrap',
-                  textTransform: 'uppercase', padding: '6px 0 10px', marginRight: 18,
+                  textTransform: 'uppercase', padding: 0, minHeight: 44, marginRight: 18,
                   color: tab === name ? S.accent : S.muted,
                 }}
               >
@@ -264,11 +269,12 @@ export default function ReadingView({ rd, addOpen, onCloseAdd }) {
             type="text"
             value={query}
             onChange={e => setQuery(e.target.value)}
+            aria-label="Search books"
             placeholder="Search title, author, or cluster···"
             style={{
               width: '100%', boxSizing: 'border-box', padding: '10px 12px',
               background: S.surface2, border: `1px solid ${S.border}`, borderRadius: 6,
-              color: S.text, fontFamily: S.font, fontSize: 16, outline: 'none',
+              color: S.text, fontFamily: S.font, fontSize: 16, minHeight: 44,
             }}
           />
         </div>

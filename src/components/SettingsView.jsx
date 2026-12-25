@@ -88,7 +88,7 @@ export default function SettingsView({ nb }) {
       </div>
 
       <div style={{ marginTop: 20, padding: 12, background: S.surface2, border: `1px solid ${S.border}`, borderRadius: 6 }}>
-        <div style={{ fontSize: 10, letterSpacing: 1.5, color: '#666', marginBottom: 8 }}>VIEWPORT</div>
+        <div style={{ fontSize: 10, letterSpacing: 1.5, color: S.muted, marginBottom: 8 }}>VIEWPORT</div>
         {viewportReport().map(([k, v]) => (
           <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, lineHeight: 1.9 }}>
             <span style={{ color: S.muted }}>{k}</span>
@@ -201,29 +201,29 @@ function buildId() {
 
 function Field({ label, children }) {
   return (
-    <div style={{ marginBottom: 16 }}>
-      <div style={{ fontSize: 10, letterSpacing: 1.5, color: '#666', marginBottom: 6 }}>{label}</div>
+    <label style={{ display: 'block', marginBottom: 16 }}>
+      <span style={{ display: 'block', fontSize: 10, letterSpacing: 1.5, color: S.muted, marginBottom: 6 }}>{label}</span>
       {children}
-    </div>
+    </label>
   );
 }
 
 const inp = {
   width: '100%', background: S.surface2, border: `1px solid ${S.border}`,
   color: S.text, fontFamily: S.font, fontSize: 16,
-  padding: '10px 12px', borderRadius: 6, outline: 'none',
+  padding: '10px 12px', borderRadius: 6, minHeight: 44,
 };
 
 const primaryBtn = {
   flex: 2, padding: 12, background: S.accent + '1a',
   border: `1px solid ${S.accent}`, color: S.accent,
   fontFamily: S.font, fontSize: 12, letterSpacing: 2,
-  cursor: 'pointer', borderRadius: 6,
+  cursor: 'pointer', borderRadius: 6, minHeight: 44,
 };
 
 const secondaryBtn = {
   flex: 1, padding: 12, background: S.surface2,
   border: `1px solid ${S.border}`, color: S.muted,
   fontFamily: S.font, fontSize: 12, letterSpacing: 2,
-  cursor: 'pointer', borderRadius: 6,
+  cursor: 'pointer', borderRadius: 6, minHeight: 44,
 };

@@ -1,16 +1,13 @@
-import { CAT_CLR, ST_CLR, PRI_CLR, TYP_CLR, TIM_CLR } from '../constants';
+import { ST_CLR, TYP_CLR } from '../constants';
 import { S, ENTRY } from '../styles';
 
 export default function EntryCard({ entry, onSelect }) {
   return (
-    <div onClick={() => onSelect(entry.id)} style={card}>
+    <button onClick={() => onSelect(entry.id)} style={card}>
       {/* Chips */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 7 }}>
-        <Chip c={CAT_CLR[entry.category]}>{entry.category}</Chip>
         <Chip c={ST_CLR[entry.status]}>{entry.status}</Chip>
-        <Chip c={PRI_CLR[entry.priority]}>{entry.priority}</Chip>
         <Chip c={TYP_CLR[entry.type]}>{entry.type}</Chip>
-        <Chip c={TIM_CLR[entry.time]}>{entry.time}</Chip>
       </div>
 
       {/* Title */}
@@ -44,7 +41,7 @@ export default function EntryCard({ entry, onSelect }) {
       <div style={{ fontSize: 10, color: ENTRY.meta }}>
         {new Date(entry.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -61,7 +58,8 @@ function Chip({ c, children }) {
 }
 
 const card = {
-  padding: '12px 16px',
+  display: 'block', width: '100%', textAlign: 'left',
+  background: 'none', border: 'none', padding: '12px 16px',
   borderBottom: '1px solid #252525',
   cursor: 'pointer',
 };
